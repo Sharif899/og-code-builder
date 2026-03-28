@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OG Code Builder — OpenGradient SDK Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Recursive:wght@300;400;500;600;700&family=Recursive+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@300;400;500;600&family=Chivo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06080b;--surface:#090c10;--panel:#0c1016;--card:#10151c;
+  --border:#16202c;--border2:#1e2d3d;--border3:#263546;
+  --text:#cdd6e0;--muted:#2e4055;--dim:#111a24;
+  --accent:#00bfff;--accent-dim:#00050a;--accent-mid:#0080aa;
+  --green:#00e5a0;--green-dim:#001a0d;
+  --amber:#ffcc00;--amber-dim:#1a1400;
+  --red:#ff4d6a;--red-dim:#1a0010;
+  --purple:#b388ff;--purple-dim:#0d0020;
+  --mono:'Chivo Mono',monospace;--sans:'Chivo',sans-serif;
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+/* ── Grid bg ── */
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,191,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,191,255,.02) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+
+/* ── Header ── */
+header{position:sticky;top:0;z-index:50;background:rgba(6,8,11,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;padding:0 24px;justify-content:space-between}
+.h-logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:28px;height:28px;border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:-.5px;font-weight:600}
+.logo-name{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.5px}
+.logo-sep{color:var(--muted);margin:0 4px}
+.logo-sub{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+.h-right{display:flex;align-items:center;gap:12px}
+.h-pill{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 10px;border-radius:2px;border:1px solid}
+.h-pill.sdk{color:var(--green);border-color:rgba(0,229,160,.3);background:var(--green-dim)}
+.h-pill.version{color:var(--muted);border-color:var(--border2);background:var(--dim)}
+.h-link{font-family:var(--mono);font-size:10px;color:var(--muted);text-decoration:none;letter-spacing:.5px;transition:color .15s}
+.h-link:hover{color:var(--text)}
+
+/* ── Page layout ── */
+.page{max-width:1280px;margin:0 auto;padding:32px 24px 80px;position:relative;z-index:1}
+.page-title{font-family:var(--mono);font-size:clamp(20px,3vw,30px);font-weight:600;letter-spacing:-1px;margin-bottom:6px}
+.page-title span{color:var(--accent)}
+.page-sub{font-size:13px;color:var(--muted);margin-bottom:32px;line-height:1.6;max-width:600px}
+
+.builder-grid{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.builder-grid{grid-template-columns:1fr}}
+
+/* ── Controls panel ── */
+.controls{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;position:sticky;top:68px}
+.ctrl-header{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between}
+.ctrl-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.ctrl-reset{font-family:var(--mono);font-size:9px;color:var(--muted);background:none;border:1px solid var(--border);padding:3px 8px;border-radius:2px;cursor:pointer;letter-spacing:.5px;transition:all .12s}
+.ctrl-reset:hover{border-color:var(--border3);color:var(--text)}
+
+/* ── Sections ── */
+.ctrl-section{border-bottom:1px solid var(--border)}
+.ctrl-section:last-child{border-bottom:none}
+.section-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:none;border:none;cursor:pointer;transition:background .12s;text-align:left}
+.section-toggle:hover{background:var(--dim)}
+.section-toggle-left{display:flex;align-items:center;gap:8px}
+.section-num{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;width:16px}
+.section-name{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.3px}
+.section-arrow{font-family:var(--mono);font-size:10px;color:var(--muted);transition:transform .2s}
+.section-arrow.open{transform:rotate(90deg)}
+.section-body{padding:12px 16px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border)}
+.section-body.hidden{display:none}
+
+/* ── Form controls ── */
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.field-select{width:100%;font-family:var(--mono);font-size:12px;background:var(--card);color:var(--text);border:1px solid var(--border2);border-radius:4px;padding:7px 10px;outline:none;cursor:pointer;appearance:none;-webkit-appearance:none;transition:border-color .15s}
+.field-select:focus{border-color:var(--accent)}
+.field-input{width:100%;font-family:var(--mono);font-size:12px;background:var(--card);color:var(--text);border:1px solid var(--border2);border-radius:4px;padding:7px 10px;outline:none;transition:border-color .15s}
+.field-input:focus{border-color:var(--accent)}
+.field-input::placeholder{color:var(--muted)}
+
+/* Toggle switches */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0}
+.toggle-label{font-family:var(--mono);font-size:11px;color:var(--text)}
+.toggle-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:1px}
+.switch{position:relative;width:36px;height:18px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;background:var(--dim);border:1px solid var(--border2);border-radius:18px;cursor:pointer;transition:all .2s}
+.slider::before{content:'';position:absolute;width:12px;height:12px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:all .2s}
+input:checked + .slider{background:rgba(0,191,255,.15);border-color:var(--accent)}
+input:checked + .slider::before{transform:translateX(18px);background:var(--accent)}
+
+/* Mode chips */
+.mode-chips{display:flex;gap:6px;flex-wrap:wrap}
+.mode-chip{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:3px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.mode-chip:hover{border-color:var(--border3);color:var(--text)}
+.mode-chip.active.vanilla{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+.mode-chip.active.tee{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.mode-chip.active.zkml{border-color:var(--amber);color:var(--amber);background:var(--amber-dim)}
+
+/* Settlement chips */
+.settle-chips{display:flex;gap:6px;flex-wrap:wrap}
+.settle-chip{font-family:var(--mono);font-size:10px;padding:4px 10px;border-radius:3px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;letter-spacing:.3px}
+.settle-chip:hover{border-color:var(--border3);color:var(--text)}
+.settle-chip.active{border-color:var(--purple);color:var(--purple);background:var(--purple-dim)}
+
+/* Range slider */
+.range-wrap{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--border2);border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+.range-val{font-family:var(--mono);font-size:11px;color:var(--accent);width:36px;text-align:right}
+
+/* ── Code output ── */
+.output-panel{display:flex;flex-direction:column;gap:12px}
+
+.code-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.code-header{padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between}
+.code-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.code-dot{width:6px;height:6px;border-radius:50%}
+.code-dot.py{background:#3b82f6}
+.code-dot.bash{background:#22c55e}
+.code-dot.json{background:#f59e0b}
+.code-actions{display:flex;gap:6px}
+.copy-btn{font-family:var(--mono);font-size:9px;letter-spacing:.5px;padding:3px 10px;border-radius:2px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s;text-transform:uppercase}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.copied{border-color:var(--green);color:var(--green)}
+
+pre.code-block{padding:16px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.75;background:var(--bg);margin:0}
+pre.code-block::-webkit-scrollbar{height:4px}
+pre.code-block::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* Syntax highlighting */
+.kw{color:#c792ea}   /* keywords: import, as, await, async, def, return */
+.fn{color:#82aaff}   /* function calls */
+.str{color:#c3e88d}  /* strings */
+.num{color:#f78c6c}  /* numbers */
+.cm{color:var(--muted);font-style:italic} /* comments */
+.cls{color:#ffcb6b}  /* classes */
+.op{color:#89ddff}   /* operators */
+.acc{color:var(--accent)} /* accent — og. calls */
+.var{color:var(--text)}   /* variables */
+
+/* ── Info cards ── */
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:600px){.info-strip{grid-template-columns:1fr}}
+.info-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:12px 14px}
+.info-card-label{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.info-card-val{font-family:var(--mono);font-size:13px;font-weight:600}
+.info-card-val.accent{color:var(--accent)}
+.info-card-val.green{color:var(--green)}
+.info-card-val.amber{color:var(--amber)}
+.info-card-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── What it builds section ── */
+.builds-section{margin-top:28px}
+.builds-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.builds-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:700px){.builds-grid{grid-template-columns:repeat(2,1fr)}}
+.build-chip{padding:10px 12px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .15s}
+.build-chip:hover{border-color:var(--border3);background:var(--card)}
+.build-chip.active{border-color:var(--accent);background:rgba(0,191,255,.05)}
+.build-chip-icon{font-size:16px;margin-bottom:5px}
+.build-chip-name{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.3px;margin-bottom:2px}
+.build-chip-desc{font-size:10px;color:var(--muted);line-height:1.4}
+
+/* ── Footer ── */
+.page-footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.pf-left{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.3px}
+.pf-links{display:flex;gap:16px}
+.pf-link{font-family:var(--mono);font-size:10px;color:var(--muted);text-decoration:none;transition:color .15s}
+.pf-link:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-logo">
+    <div class="logo-mark">OG</div>
+    <span class="logo-name">CODE BUILDER</span>
+    <span class="logo-sep">/</span>
+    <span class="logo-sub">SDK GENERATOR</span>
+  </div>
+  <div class="h-right">
+    <span class="h-pill sdk">pip install opengradient</span>
+    <span class="h-pill version">v0.9.4</span>
+    <a class="h-link" href="https://docs.opengradient.ai" target="_blank">DOCS ↗</a>
+    <a class="h-link" href="https://hub.opengradient.ai" target="_blank">HUB ↗</a>
+    <a class="h-link" href="https://github.com/OpenGradient/OpenGradient-SDK" target="_blank">GITHUB ↗</a>
+  </div>
+</header>
+
+<div class="page">
+  <div class="page-title">OpenGradient <span>SDK</span> Code Builder</div>
+  <div class="page-sub">Configure your inference options and get production-ready Python code instantly. No guessing, no digging through docs — just pick your settings and copy.</div>
+
+  <!-- What to build -->
+  <div class="builds-section">
+    <div class="builds-title">// What do you want to build?</div>
+    <div class="builds-grid">
+      <div class="build-chip active" id="chip-llm" onclick="selectMode('llm')">
+        <div class="build-chip-icon">🤖</div>
+        <div class="build-chip-name">LLM Inference</div>
+        <div class="build-chip-desc">Chat & completion with TEE-verified LLMs</div>
+      </div>
+      <div class="build-chip" id="chip-ml" onclick="selectMode('ml')">
+        <div class="build-chip-icon">📊</div>
+        <div class="build-chip-name">ML Model Inference</div>
+        <div class="build-chip-desc">Run ONNX models from the Hub on-chain</div>
+      </div>
+      <div class="build-chip" id="chip-hub" onclick="selectMode('hub')">
+        <div class="build-chip-icon">📦</div>
+        <div class="build-chip-name">Model Hub Upload</div>
+        <div class="build-chip-desc">Upload & manage models on OpenGradient Hub</div>
+      </div>
+      <div class="build-chip" id="chip-workflow" onclick="selectMode('workflow')">
+        <div class="build-chip-icon">⚙️</div>
+        <div class="build-chip-name">ML Workflow</div>
+        <div class="build-chip-desc">Schedule automated on-chain inference</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="height:24px"></div>
+
+  <div class="builder-grid">
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="ctrl-header">
+        <span class="ctrl-title">// Configuration</span>
+        <button class="ctrl-reset" onclick="resetAll()">RESET</button>
+      </div>
+
+      <!-- Section: Model -->
+      <div class="ctrl-section" id="sec-model">
+        <button class="section-toggle" onclick="toggleSection('model')">
+          <div class="section-toggle-left">
+            <span class="section-num">01</span>
+            <span class="section-name">Model</span>
+          </div>
+          <span class="section-arrow open" id="arr-model">▶</span>
+        </button>
+        <div class="section-body" id="body-model">
+          <div class="field">
+            <div class="field-label">Provider</div>
+            <select class="field-select" id="provider" onchange="onProviderChange()">
+              <option value="anthropic">Anthropic</option>
+              <option value="openai">OpenAI</option>
+              <option value="google">Google</option>
+              <option value="xai">xAI</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label">Model</div>
+            <select class="field-select" id="model" onchange="generate()"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Inference -->
+      <div class="ctrl-section" id="sec-inference">
+        <button class="section-toggle" onclick="toggleSection('inference')">
+          <div class="section-toggle-left">
+            <span class="section-num">02</span>
+            <span class="section-name">Inference Settings</span>
+          </div>
+          <span class="section-arrow open" id="arr-inference">▶</span>
+        </button>
+        <div class="section-body" id="body-inference">
+          <div class="field">
+            <div class="field-label">Max Tokens</div>
+            <div class="range-wrap">
+              <input type="range" id="maxTokens" min="50" max="2000" step="50" value="500" oninput="document.getElementById('tokensVal').textContent=this.value;generate()">
+              <span class="range-val" id="tokensVal">500</span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Temperature</div>
+            <div class="range-wrap">
+              <input type="range" id="temperature" min="0" max="20" step="1" value="7" oninput="document.getElementById('tempVal').textContent=(this.value/10).toFixed(1);generate()">
+              <span class="range-val" id="tempVal">0.7</span>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Streaming</div>
+              <div class="toggle-sub">Real-time token generation</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="streaming" onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Tool Calling</div>
+              <div class="toggle-sub">Add function/tool support</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toolCalling" onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">System Prompt</div>
+              <div class="toggle-sub">Include system message</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="systemPrompt" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Settlement -->
+      <div class="ctrl-section" id="sec-settlement">
+        <button class="section-toggle" onclick="toggleSection('settlement')">
+          <div class="section-toggle-left">
+            <span class="section-num">03</span>
+            <span class="section-name">Settlement Mode</span>
+          </div>
+          <span class="section-arrow open" id="arr-settlement">▶</span>
+        </button>
+        <div class="section-body" id="body-settlement">
+          <div class="settle-chips">
+            <div class="settle-chip active" id="settle-batch" onclick="selectSettle('batch')">BATCH_HASHED</div>
+            <div class="settle-chip" id="settle-private" onclick="selectSettle('private')">PRIVATE</div>
+            <div class="settle-chip" id="settle-full" onclick="selectSettle('full')">INDIVIDUAL_FULL</div>
+          </div>
+          <div id="settle-desc" style="font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.5;padding:8px 10px;background:var(--dim);border-radius:4px;border:1px solid var(--border)">
+            Default. Aggregates multiple inferences into a Merkle tree. Most cost-efficient for high-volume apps.
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: ML Inference (shows for ml mode) -->
+      <div class="ctrl-section" id="sec-ml" style="display:none">
+        <button class="section-toggle" onclick="toggleSection('ml')">
+          <div class="section-toggle-left">
+            <span class="section-num">02</span>
+            <span class="section-name">ML Inference Mode</span>
+          </div>
+          <span class="section-arrow open" id="arr-ml">▶</span>
+        </button>
+        <div class="section-body" id="body-ml">
+          <div class="mode-chips">
+            <div class="mode-chip active vanilla" id="inf-vanilla" onclick="selectInfMode('vanilla')">VANILLA</div>
+            <div class="mode-chip tee" id="inf-tee" onclick="selectInfMode('tee')">TEE</div>
+            <div class="mode-chip zkml" id="inf-zkml" onclick="selectInfMode('zkml')">ZKML</div>
+          </div>
+          <div class="field">
+            <div class="field-label">Model CID</div>
+            <input class="field-input" id="modelCid" value="QmRhcpDXfYCKsimTmJYrAVM4Bbvck59Zb2onj3MHv9Kw5N" oninput="generate()" placeholder="Qm... or Walrus Blob ID">
+          </div>
+          <div class="field">
+            <div class="field-label">Input Tensor Name</div>
+            <input class="field-input" id="tensorName" value="input" oninput="generate()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Hub (shows for hub mode) -->
+      <div class="ctrl-section" id="sec-hub" style="display:none">
+        <button class="section-toggle" onclick="toggleSection('hub')">
+          <div class="section-toggle-left">
+            <span class="section-num">02</span>
+            <span class="section-name">Hub Settings</span>
+          </div>
+          <span class="section-arrow open" id="arr-hub">▶</span>
+        </button>
+        <div class="section-body" id="body-hub">
+          <div class="field">
+            <div class="field-label">Repository Name</div>
+            <input class="field-input" id="repoName" value="my-model" oninput="generate()">
+          </div>
+          <div class="field">
+            <div class="field-label">Model Version</div>
+            <input class="field-input" id="modelVersion" value="1.00" oninput="generate()">
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Include CLI commands</div>
+              <div class="toggle-sub">Also show bash CLI equivalent</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="includeCli" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Workflow -->
+      <div class="ctrl-section" id="sec-workflow" style="display:none">
+        <button class="section-toggle" onclick="toggleSection('workflow')">
+          <div class="section-toggle-left">
+            <span class="section-num">02</span>
+            <span class="section-name">Workflow Settings</span>
+          </div>
+          <span class="section-arrow open" id="arr-workflow">▶</span>
+        </button>
+        <div class="section-body" id="body-workflow">
+          <div class="field">
+            <div class="field-label">Asset Pair</div>
+            <select class="field-select" id="assetPair" onchange="generate()">
+              <option value="ETH/USD">ETH / USD</option>
+              <option value="BTC/USD">BTC / USD</option>
+              <option value="SOL/USD">SOL / USD</option>
+              <option value="SUI/USD">SUI / USD</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label">Frequency (seconds)</div>
+            <select class="field-select" id="frequency" onchange="generate()">
+              <option value="3600">Every hour (3600s)</option>
+              <option value="1800">Every 30 min (1800s)</option>
+              <option value="86400">Every day (86400s)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label">Duration (hours)</div>
+            <input class="field-input" id="duration" type="number" value="720" min="1" max="8760" oninput="generate()">
+          </div>
+          <div class="field">
+            <div class="field-label">Number of Candles</div>
+            <select class="field-select" id="numCandles" onchange="generate()">
+              <option value="10">10 candles</option>
+              <option value="20">20 candles</option>
+              <option value="50">50 candles</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Options -->
+      <div class="ctrl-section" id="sec-options">
+        <button class="section-toggle" onclick="toggleSection('options')">
+          <div class="section-toggle-left">
+            <span class="section-num">04</span>
+            <span class="section-name">Code Options</span>
+          </div>
+          <span class="section-arrow open" id="arr-options">▶</span>
+        </button>
+        <div class="section-body" id="body-options">
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Include imports</div>
+              <div class="toggle-sub">Add import statements</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="includeImports" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Include comments</div>
+              <div class="toggle-sub">Add explanatory comments</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="includeComments" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Use env variables</div>
+              <div class="toggle-sub">os.environ.get() for secrets</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="useEnv" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Include error handling</div>
+              <div class="toggle-sub">try/except blocks</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="errorHandling" onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">OPG approval step</div>
+              <div class="toggle-sub">ensure_opg_approval() call</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="opgApproval" checked onchange="generate()">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /controls -->
+
+    <!-- Output -->
+    <div class="output-panel">
+
+      <!-- Info strip -->
+      <div class="info-strip">
+        <div class="info-card">
+          <div class="info-card-label">// Model</div>
+          <div class="info-card-val accent" id="info-model" style="font-size:11px">claude-sonnet-4-6</div>
+          <div class="info-card-sub" id="info-provider">Anthropic</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">// Mode</div>
+          <div class="info-card-val green" id="info-mode">TEE</div>
+          <div class="info-card-sub" id="info-settle">BATCH_HASHED</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">// Lines of Code</div>
+          <div class="info-card-val amber" id="info-lines">—</div>
+          <div class="info-card-sub">ready to run</div>
+        </div>
+      </div>
+
+      <!-- Main code output -->
+      <div class="code-card">
+        <div class="code-header">
+          <div class="code-title">
+            <div class="code-dot py"></div>
+            PYTHON · GENERATED CODE
+          </div>
+          <div class="code-actions">
+            <button class="copy-btn" id="copyMain" onclick="copyCode('main')">COPY</button>
+          </div>
+        </div>
+        <pre class="code-block" id="codeMain"></pre>
+      </div>
+
+      <!-- Install command -->
+      <div class="code-card">
+        <div class="code-header">
+          <div class="code-title">
+            <div class="code-dot bash"></div>
+            BASH · INSTALL &amp; SETUP
+          </div>
+          <div class="code-actions">
+            <button class="copy-btn" id="copyBash" onclick="copyCode('bash')">COPY</button>
+          </div>
+        </div>
+        <pre class="code-block" id="codeBash"></pre>
+      </div>
+
+      <!-- Env vars -->
+      <div class="code-card">
+        <div class="code-header">
+          <div class="code-title">
+            <div class="code-dot json"></div>
+            ENV · ENVIRONMENT VARIABLES
+          </div>
+          <div class="code-actions">
+            <button class="copy-btn" id="copyEnv" onclick="copyCode('env')">COPY</button>
+          </div>
+        </div>
+        <pre class="code-block" id="codeEnv"></pre>
+      </div>
+
+    </div><!-- /output -->
+  </div><!-- /builder-grid -->
+
+  <div class="page-footer">
+    <span class="pf-left">OG CODE BUILDER · OPENGRADIENT SDK v0.9.4 · MIT LICENSE</span>
+    <div class="pf-links">
+      <a class="pf-link" href="https://docs.opengradient.ai" target="_blank">Documentation</a>
+      <a class="pf-link" href="https://hub.opengradient.ai" target="_blank">Model Hub</a>
+      <a class="pf-link" href="https://github.com/OpenGradient/OpenGradient-SDK" target="_blank">GitHub</a>
+      <a class="pf-link" href="https://faucet.opengradient.ai" target="_blank">Faucet</a>
+      <a class="pf-link" href="https://explorer.opengradient.ai" target="_blank">Explorer</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Model data ────────────────────────────────────────────────
+const MODELS = {
+  anthropic: [
+    { id:"claude-sonnet-4-6", enum:"CLAUDE_SONNET_4_6", name:"Claude Sonnet 4.6" },
+    { id:"claude-sonnet-4-5", enum:"CLAUDE_SONNET_4_5", name:"Claude Sonnet 4.5" },
+    { id:"claude-haiku-4-5",  enum:"CLAUDE_HAIKU_4_5",  name:"Claude Haiku 4.5" },
+    { id:"claude-opus-4-6",   enum:"CLAUDE_OPUS_4_6",   name:"Claude Opus 4.6" },
+    { id:"claude-opus-4-5",   enum:"CLAUDE_OPUS_4_5",   name:"Claude Opus 4.5" },
+  ],
+  openai: [
+    { id:"gpt-5",              enum:"GPT_5",              name:"GPT-5" },
+    { id:"gpt-5-mini",         enum:"GPT_5_MINI",         name:"GPT-5 Mini" },
+    { id:"gpt-5-2",            enum:"GPT_5_2",            name:"GPT-5.2" },
+    { id:"gpt-4.1-2025-04-14", enum:"GPT_4_1_2025_04_14",name:"GPT-4.1 (2025-04-14)" },
+    { id:"o4-mini",            enum:"O4_MINI",            name:"o4-mini" },
+  ],
+  google: [
+    { id:"gemini-2.5-flash",      enum:"GEMINI_2_5_FLASH",      name:"Gemini 2.5 Flash" },
+    { id:"gemini-2.5-pro",        enum:"GEMINI_2_5_PRO",        name:"Gemini 2.5 Pro" },
+    { id:"gemini-2.5-flash-lite", enum:"GEMINI_2_5_FLASH_LITE", name:"Gemini 2.5 Flash Lite" },
+    { id:"gemini-3-pro",          enum:"GEMINI_3_PRO",          name:"Gemini 3 Pro" },
+    { id:"gemini-3-flash",        enum:"GEMINI_3_FLASH",        name:"Gemini 3 Flash" },
+  ],
+  xai: [
+    { id:"grok-4",                      enum:"GROK_4",                      name:"Grok 4" },
+    { id:"grok-4-fast",                 enum:"GROK_4_FAST",                 name:"Grok 4 Fast" },
+    { id:"grok-4.1-fast",               enum:"GROK_4_1_FAST",               name:"Grok 4.1 Fast" },
+    { id:"grok-4-1-fast-non-reasoning", enum:"GROK_4_1_FAST_NON_REASONING", name:"Grok 4.1 Fast (non-reasoning)" },
+  ],
+};
+
+// ── State ──────────────────────────────────────────────────────
+let state = {
+  buildMode:    "llm",
+  provider:     "anthropic",
+  model:        "claude-sonnet-4-6",
+  modelEnum:    "CLAUDE_SONNET_4_6",
+  maxTokens:    500,
+  temperature:  0.7,
+  streaming:    false,
+  toolCalling:  false,
+  systemPrompt: true,
+  settlement:   "batch",
+  infMode:      "vanilla",
+  modelCid:     "QmRhcpDXfYCKsimTmJYrAVM4Bbvck59Zb2onj3MHv9Kw5N",
+  tensorName:   "input",
+  repoName:     "my-model",
+  modelVersion: "1.00",
+  includeCli:   true,
+  assetPair:    "ETH/USD",
+  frequency:    "3600",
+  duration:     "720",
+  numCandles:   "10",
+  imports:      true,
+  comments:     true,
+  useEnv:       true,
+  errorHandling:false,
+  opgApproval:  true,
+};
+
+const settleDesc = {
+  batch:   "Default. Aggregates multiple inferences into a Merkle tree. Most cost-efficient for high-volume apps.",
+  private: "Maximum privacy. Payment only — no input or output data posted on-chain.",
+  full:    "Full transparency. Records complete input, output, timestamp, and verification on-chain. Best for audit trails.",
+};
+
+const settleEnum = {
+  batch:   "og.x402SettlementMode.BATCH_HASHED",
+  private: "og.x402SettlementMode.PRIVATE",
+  full:    "og.x402SettlementMode.INDIVIDUAL_FULL",
+};
+
+// ── Init ──────────────────────────────────────────────────────
+function init() {
+  populateModels();
+  generate();
+}
+
+function populateModels() {
+  const sel = document.getElementById("model");
+  sel.innerHTML = MODELS[state.provider].map(m =>
+    `<option value="${m.id}" data-enum="${m.enum}">${m.name}</option>`
+  ).join("");
+  sel.value = MODELS[state.provider][0].id;
+  state.model = sel.value;
+  state.modelEnum = MODELS[state.provider][0].enum;
+}
+
+// ── Section toggles ───────────────────────────────────────────
+function toggleSection(id) {
+  const body = document.getElementById(`body-${id}`);
+  const arr  = document.getElementById(`arr-${id}`);
+  body.classList.toggle("hidden");
+  arr.classList.toggle("open");
+}
+
+// ── Mode selection ────────────────────────────────────────────
+function selectMode(mode) {
+  state.buildMode = mode;
+  ["llm","ml","hub","workflow"].forEach(m => {
+    document.getElementById(`chip-${m}`).classList.toggle("active", m === mode);
+  });
+  // Show/hide control sections
+  document.getElementById("sec-model").style.display      = mode === "llm" ? "" : "none";
+  document.getElementById("sec-inference").style.display  = mode === "llm" ? "" : "none";
+  document.getElementById("sec-settlement").style.display = mode === "llm" ? "" : "none";
+  document.getElementById("sec-ml").style.display         = mode === "ml"  ? "" : "none";
+  document.getElementById("sec-hub").style.display        = mode === "hub" ? "" : "none";
+  document.getElementById("sec-workflow").style.display   = mode === "workflow" ? "" : "none";
+  // Update section num for options
+  const optNum = document.querySelector("#sec-options .section-num");
+  optNum.textContent = mode === "llm" ? "04" : "03";
+  generate();
+}
+
+function onProviderChange() {
+  state.provider = document.getElementById("provider").value;
+  populateModels();
+  onModelChange();
+}
+
+function onModelChange() {
+  const sel = document.getElementById("model");
+  const opt = sel.options[sel.selectedIndex];
+  state.model     = sel.value;
+  state.modelEnum = opt.dataset.enum;
+  generate();
+}
+
+document.getElementById("model").addEventListener("change", onModelChange);
+
+function selectSettle(s) {
+  state.settlement = s;
+  ["batch","private","full"].forEach(x => {
+    document.getElementById(`settle-${x}`).classList.toggle("active", x === s);
+  });
+  document.getElementById("settle-desc").textContent = settleDesc[s];
+  generate();
+}
+
+function selectInfMode(m) {
+  state.infMode = m;
+  ["vanilla","tee","zkml"].forEach(x => {
+    const el = document.getElementById(`inf-${x}`);
+    el.classList.toggle("active", x === m);
+  });
+  generate();
+}
+
+// ── Read all form values ──────────────────────────────────────
+function readState() {
+  state.provider     = document.getElementById("provider").value;
+  state.maxTokens    = parseInt(document.getElementById("maxTokens").value);
+  state.temperature  = parseFloat((document.getElementById("temperature").value / 10).toFixed(1));
+  state.streaming    = document.getElementById("streaming").checked;
+  state.toolCalling  = document.getElementById("toolCalling").checked;
+  state.systemPrompt = document.getElementById("systemPrompt").checked;
+  state.modelCid     = document.getElementById("modelCid")?.value || state.modelCid;
+  state.tensorName   = document.getElementById("tensorName")?.value || state.tensorName;
+  state.repoName     = document.getElementById("repoName")?.value || state.repoName;
+  state.modelVersion = document.getElementById("modelVersion")?.value || state.modelVersion;
+  state.includeCli   = document.getElementById("includeCli")?.checked ?? true;
+  state.assetPair    = document.getElementById("assetPair")?.value || "ETH/USD";
+  state.frequency    = document.getElementById("frequency")?.value || "3600";
+  state.duration     = document.getElementById("duration")?.value || "720";
+  state.numCandles   = document.getElementById("numCandles")?.value || "10";
+  state.imports      = document.getElementById("includeImports").checked;
+  state.comments     = document.getElementById("includeComments").checked;
+  state.useEnv       = document.getElementById("useEnv").checked;
+  state.errorHandling= document.getElementById("errorHandling").checked;
+  state.opgApproval  = document.getElementById("opgApproval").checked;
+}
+
+// ── Generate code ─────────────────────────────────────────────
+function generate() {
+  readState();
+
+  let code = "";
+  let bash = "";
+  let env  = "";
+
+  if (state.buildMode === "llm") {
+    code = genLLMCode();
+    bash = genBash();
+    env  = genEnv();
+  } else if (state.buildMode === "ml") {
+    code = genMLCode();
+    bash = genMLBash();
+    env  = genMLEnv();
+  } else if (state.buildMode === "hub") {
+    code = genHubCode();
+    bash = genHubBash();
+    env  = genHubEnv();
+  } else if (state.buildMode === "workflow") {
+    code = genWorkflowCode();
+    bash = genWorkflowBash();
+    env  = genMLEnv();
+  }
+
+  document.getElementById("codeMain").innerHTML = highlight(code);
+  document.getElementById("codeBash").innerHTML = highlight(bash);
+  document.getElementById("codeEnv").innerHTML  = highlight(env);
+
+  // Info strip
+  document.getElementById("info-model").textContent    = state.model;
+  document.getElementById("info-provider").textContent = state.provider.charAt(0).toUpperCase() + state.provider.slice(1);
+  document.getElementById("info-mode").textContent     = state.buildMode === "ml" ? state.infMode.toUpperCase() : "TEE";
+  document.getElementById("info-settle").textContent   = state.buildMode === "llm" ? settleEnum[state.settlement].split(".").pop() : "N/A";
+  document.getElementById("info-lines").textContent    = code.split("\n").length;
+}
+
+// ── LLM Code Generator ────────────────────────────────────────
+function genLLMCode() {
+  const c = state.comments;
+  const e = state.useEnv;
+  const pk = e ? 'os.environ.get("OG_PRIVATE_KEY")' : '"0xYOUR_PRIVATE_KEY"';
+  const lines = [];
+
+  if (state.imports) {
+    lines.push("import asyncio");
+    lines.push("import os");
+    lines.push("import opengradient as og");
+    lines.push("");
+  }
+
+  if (c) lines.push("# ── Initialize the LLM client ──────────────────────────────");
+  lines.push(`llm = og.LLM(private_key=${pk})`);
+  lines.push("");
+
+  if (state.opgApproval) {
+    if (c) lines.push("# Approve $OPG token spending via Permit2 (only sends tx if needed)");
+    lines.push("llm.ensure_opg_approval(min_allowance=5)");
+    lines.push("");
+  }
+
+  if (state.toolCalling) {
+    if (c) lines.push("# ── Define tools ───────────────────────────────────────────");
+    lines.push("tools = [");
+    lines.push('    {');
+    lines.push('        "type": "function",');
+    lines.push('        "function": {');
+    lines.push('            "name": "get_data",');
+    lines.push('            "description": "Fetch data from an external source",');
+    lines.push('            "parameters": {');
+    lines.push('                "type": "object",');
+    lines.push('                "properties": {');
+    lines.push('                    "query": {"type": "string", "description": "The query"}');
+    lines.push('                },');
+    lines.push('                "required": ["query"]');
+    lines.push('            }');
+    lines.push('        }');
+    lines.push('    }');
+    lines.push("]");
+    lines.push("");
+  }
+
+  if (state.streaming) {
+    if (c) lines.push("# ── Streaming chat inference ────────────────────────────────");
+    lines.push("async def stream_chat():");
+    const msgs = [];
+    if (state.systemPrompt) msgs.push('        {"role": "system", "content": "You are a helpful assistant."},');
+    msgs.push('        {"role": "user", "content": "Your message here"}');
+    lines.push("    messages = [");
+    msgs.forEach(m => lines.push(m));
+    lines.push("    ]");
+    lines.push("");
+    lines.push("    stream = await llm.chat(");
+    lines.push(`        model=og.TEE_LLM.${state.modelEnum},`);
+    lines.push("        messages=messages,");
+    lines.push(`        max_tokens=${state.maxTokens},`);
+    lines.push(`        temperature=${state.temperature},`);
+    lines.push(`        x402_settlement_mode=${settleEnum[state.settlement]},`);
+    if (state.toolCalling) lines.push("        tools=tools,");
+    lines.push("        stream=True,");
+    lines.push("    )");
+    lines.push("");
+    if (c) lines.push("    # Stream tokens as they arrive");
+    lines.push("    async for chunk in stream:");
+    lines.push("        if chunk.choices[0].delta.content:");
+    lines.push('            print(chunk.choices[0].delta.content, end="", flush=True)');
+    lines.push("");
+    lines.push('if __name__ == "__main__":');
+    lines.push("    asyncio.run(stream_chat())");
+  } else {
+    if (state.errorHandling) {
+      if (c) lines.push("# ── Run chat inference with error handling ──────────────────");
+      lines.push("async def run_inference():");
+      lines.push("    try:");
+      const msgs = [];
+      if (state.systemPrompt) msgs.push('            {"role": "system", "content": "You are a helpful assistant."},');
+      msgs.push('            {"role": "user", "content": "Your message here"}');
+      lines.push("        messages = [");
+      msgs.forEach(m => lines.push(m));
+      lines.push("        ]");
+      lines.push("");
+      lines.push("        result = await llm.chat(");
+      lines.push(`            model=og.TEE_LLM.${state.modelEnum},`);
+      lines.push("            messages=messages,");
+      lines.push(`            max_tokens=${state.maxTokens},`);
+      lines.push(`            temperature=${state.temperature},`);
+      lines.push(`            x402_settlement_mode=${settleEnum[state.settlement]},`);
+      if (state.toolCalling) lines.push("            tools=tools,");
+      lines.push("        )");
+      lines.push("");
+      if (c) lines.push('        # Print response and on-chain proof');
+      lines.push("        print(result.chat_output['content'])");
+      lines.push("        print(f\"Transaction hash: {result.transaction_hash}\")");
+      lines.push("        print(f\"Verify: https://explorer.opengradient.ai/tx/{result.transaction_hash}\")");
+      lines.push("");
+      lines.push("    except Exception as e:");
+      lines.push('        print(f"Error: {e}")');
+      lines.push("");
+      lines.push('if __name__ == "__main__":');
+      lines.push("    asyncio.run(run_inference())");
+    } else {
+      const msgs = [];
+      if (state.systemPrompt) msgs.push('    {"role": "system", "content": "You are a helpful assistant."},');
+      msgs.push('    {"role": "user", "content": "Your message here"}');
+      if (c) lines.push("# ── Run chat inference ──────────────────────────────────────");
+      lines.push("messages = [");
+      msgs.forEach(m => lines.push(m));
+      lines.push("]");
+      lines.push("");
+      lines.push("result = asyncio.run(llm.chat(");
+      lines.push(`    model=og.TEE_LLM.${state.modelEnum},`);
+      lines.push("    messages=messages,");
+      lines.push(`    max_tokens=${state.maxTokens},`);
+      lines.push(`    temperature=${state.temperature},`);
+      lines.push(`    x402_settlement_mode=${settleEnum[state.settlement]},`);
+      if (state.toolCalling) lines.push("    tools=tools,");
+      lines.push("))");
+      lines.push("");
+      if (c) lines.push("# Print the response and on-chain proof");
+      lines.push("print(result.chat_output['content'])");
+      lines.push("print(f\"Transaction hash: {result.transaction_hash}\")");
+      lines.push("print(f\"Verify: https://explorer.opengradient.ai/tx/{result.transaction_hash}\")");
+    }
+  }
+
+  return lines.join("\n");
+}
+
+// ── ML Inference Code Generator ───────────────────────────────
+function genMLCode() {
+  const c = state.comments;
+  const e = state.useEnv;
+  const pk = e ? 'os.environ.get("OG_PRIVATE_KEY")' : '"0xYOUR_PRIVATE_KEY"';
+  const modeMap = {vanilla:"og.InferenceMode.VANILLA",tee:"og.InferenceMode.TEE",zkml:"og.InferenceMode.ZKML"};
+  const lines = [];
+
+  if (state.imports) {
+    lines.push("import os");
+    lines.push("import numpy as np");
+    lines.push("import opengradient as og");
+    lines.push("");
+  }
+
+  if (c) lines.push("# ── Initialize Alpha client (ML inference on OpenGradient Alpha Testnet) ──");
+  lines.push(`alpha = og.Alpha(private_key=${pk})`);
+  lines.push("");
+
+  if (c) lines.push("# ── Run on-chain inference ──────────────────────────────────");
+  if (state.errorHandling) {
+    lines.push("try:");
+    lines.push("    result = alpha.infer(");
+    lines.push(`        model_cid="${state.modelCid}",`);
+    lines.push(`        model_input={"${state.tensorName}": [1.0, 2.0, 3.0]},`);
+    lines.push(`        inference_mode=${modeMap[state.infMode]},`);
+    lines.push("    )");
+    lines.push("    print(f\"Output: {result.model_output}\")");
+    lines.push("except Exception as e:");
+    lines.push('    print(f"Inference error: {e}")');
+  } else {
+    lines.push("result = alpha.infer(");
+    lines.push(`    model_cid="${state.modelCid}",`);
+    lines.push(`    model_input={"${state.tensorName}": [1.0, 2.0, 3.0]},`);
+    lines.push(`    inference_mode=${modeMap[state.infMode]},`);
+    lines.push(")");
+    lines.push("");
+    lines.push("print(f\"Output: {result.model_output}\")");
+  }
+
+  return lines.join("\n");
+}
+
+// ── Hub Code Generator ────────────────────────────────────────
+function genHubCode() {
+  const c = state.comments;
+  const lines = [];
+
+  if (state.imports) {
+    lines.push("import opengradient as og");
+    lines.push("");
+  }
+
+  if (c) lines.push("# ── Initialize Model Hub client ─────────────────────────────");
+  lines.push('hub = og.ModelHub(email="you@example.com", password="yourpassword")');
+  lines.push("");
+
+  if (c) lines.push("# ── Create model repository ─────────────────────────────────");
+  lines.push(`hub.create_model(`);
+  lines.push(`    model_name="${state.repoName}",`);
+  lines.push(`    model_desc="Description of your model"`);
+  lines.push(")");
+  lines.push("");
+
+  if (c) lines.push("# ── Upload ONNX model file ──────────────────────────────────");
+  lines.push(`hub.upload(`);
+  lines.push(`    model_path="model.onnx",`);
+  lines.push(`    model_name="${state.repoName}",`);
+  lines.push(`    version="${state.modelVersion}"`);
+  lines.push(")");
+  lines.push("");
+
+  if (c) lines.push("# ── List files to confirm upload ────────────────────────────");
+  lines.push(`files = hub.list_files(model_name="${state.repoName}", version="${state.modelVersion}")`);
+  lines.push("print(f\"Uploaded: {files}\")");
+
+  return lines.join("\n");
+}
+
+// ── Workflow Code Generator ───────────────────────────────────
+function genWorkflowCode() {
+  const c = state.comments;
+  const e = state.useEnv;
+  const pk = e ? 'os.environ.get("OG_PRIVATE_KEY")' : '"0xYOUR_PRIVATE_KEY"';
+  const [base, quote] = state.assetPair.split("/");
+  const lines = [];
+
+  if (state.imports) {
+    lines.push("import os");
+    lines.push("import opengradient as og");
+    lines.push("from opengradient.types import (");
+    lines.push("    HistoricalInputQuery, CandleOrder,");
+    lines.push("    CandleType, SchedulerParams");
+    lines.push(")");
+    lines.push("");
+  }
+
+  if (c) lines.push("# ── Initialize Alpha client ─────────────────────────────────");
+  lines.push(`alpha = og.Alpha(private_key=${pk})`);
+  lines.push("");
+
+  if (c) lines.push("# ── Define the price data input query ──────────────────────");
+  lines.push("input_query = HistoricalInputQuery(");
+  lines.push(`    base="${base}",`);
+  lines.push(`    quote="${quote}",`);
+  lines.push(`    total_candles=${state.numCandles},`);
+  lines.push("    candle_duration_in_mins=30,");
+  lines.push("    order=CandleOrder.ASCENDING,");
+  lines.push("    candle_types=[");
+  lines.push("        CandleType.OPEN,");
+  lines.push("        CandleType.HIGH,");
+  lines.push("        CandleType.LOW,");
+  lines.push("        CandleType.CLOSE,");
+  lines.push("    ]");
+  lines.push(")");
+  lines.push("");
+
+  if (c) lines.push("# ── Configure schedule ──────────────────────────────────────");
+  lines.push("scheduler_params = SchedulerParams(");
+  lines.push(`    frequency=${state.frequency},   # seconds between runs`);
+  lines.push(`    duration_hours=${state.duration} # total run duration`);
+  lines.push(")");
+  lines.push("");
+
+  if (c) lines.push("# ── Deploy the on-chain workflow ────────────────────────────");
+  lines.push("contract_address = alpha.new_workflow(");
+  lines.push(`    model_cid="YOUR_MODEL_CID_HERE",`);
+  lines.push("    input_query=input_query,");
+  lines.push('    input_tensor_name="open_high_low_close",');
+  lines.push("    scheduler_params=scheduler_params,");
+  lines.push(")");
+  lines.push("print(f\"Workflow deployed at: {contract_address}\")");
+  lines.push("");
+
+  if (c) lines.push("# ── Read the latest result ──────────────────────────────────");
+  lines.push("result = alpha.read_workflow_result(contract_address)");
+  lines.push("print(f\"Latest output: {result}\")");
+  lines.push("");
+
+  if (c) lines.push("# ── Read historical results ─────────────────────────────────");
+  lines.push("history = alpha.read_workflow_history(contract_address, num_results=5)");
+  lines.push("for entry in history:");
+  lines.push("    print(entry)");
+
+  return lines.join("\n");
+}
+
+// ── Bash generators ───────────────────────────────────────────
+function genBash() {
+  const lines = [
+    "# Install the OpenGradient SDK",
+    "pip install opengradient",
+    "",
+    "# Initialize your configuration",
+    "opengradient config init",
+    "",
+    "# Get free testnet tokens",
+    "# https://faucet.opengradient.ai",
+    "",
+    "# Test your setup with a quick chat",
+    `opengradient chat --model ${state.provider}/${state.model} \\`,
+    '    --messages \'[{"role":"user","content":"Hello"}]\' \\',
+    "    --max-tokens 100",
+  ];
+  return lines.join("\n");
+}
+
+function genMLBash() {
+  const modeStr = state.infMode.toUpperCase();
+  return [
+    "# Install the OpenGradient SDK",
+    "pip install opengradient numpy",
+    "",
+    "# Initialize configuration",
+    "opengradient config init",
+    "",
+    "# Run inference via CLI",
+    `opengradient infer -m ${state.modelCid} \\`,
+    `    --mode ${modeStr} \\`,
+    `    --input '{"${state.tensorName}":[1.0, 2.0, 3.0]}'`,
+  ].join("\n");
+}
+
+function genHubBash() {
+  const lines = [
+    "# Install the SDK",
+    "pip install opengradient",
+    "",
+  ];
+  if (state.includeCli) {
+    lines.push("# CLI equivalent of the Python code above");
+    lines.push(`opengradient create-model-repo \\`);
+    lines.push(`    --repo "${state.repoName}" \\`);
+    lines.push(`    --description "Your model description"`);
+    lines.push("");
+    lines.push(`opengradient upload-file model.onnx \\`);
+    lines.push(`    --repo "${state.repoName}" \\`);
+    lines.push(`    --version "${state.modelVersion}"`);
+    lines.push("");
+    lines.push(`opengradient list-files \\`);
+    lines.push(`    --repo "${state.repoName}" \\`);
+    lines.push(`    --version "${state.modelVersion}"`);
+  }
+  return lines.join("\n");
+}
+
+function genWorkflowBash() {
+  return [
+    "# Install the SDK",
+    "pip install opengradient",
+    "",
+    "# Initialize configuration",
+    "opengradient config init",
+    "",
+    "# Check your config",
+    "opengradient config show",
+  ].join("\n");
+}
+
+function genEnv() {
+  return [
+    "# Add to your .env file or export in terminal",
+    "",
+    "# Required: wallet private key for x402 LLM payments (Base Sepolia)",
+    "OG_PRIVATE_KEY=0xYOUR_PRIVATE_KEY_HERE",
+    "",
+    "# Get free $OPG testnet tokens at:",
+    "# https://faucet.opengradient.ai",
+    "",
+    "# Verify inferences at:",
+    "# https://explorer.opengradient.ai",
+  ].join("\n");
+}
+
+function genMLEnv() {
+  return [
+    "# Required for ML inference (Alpha Testnet)",
+    "OG_PRIVATE_KEY=0xYOUR_PRIVATE_KEY_HERE",
+    "",
+    "# Alpha Testnet RPC",
+    "# https://eth-devnet.opengradient.ai",
+    "# Chain ID: 10744",
+    "",
+    "# Model Hub: https://hub.opengradient.ai",
+    "# Explorer:  https://testnetv1.opengradient.ai",
+  ].join("\n");
+}
+
+function genHubEnv() {
+  return [
+    "# Model Hub credentials (register at hub.opengradient.ai/signup)",
+    "HUB_EMAIL=you@example.com",
+    "HUB_PASSWORD=yourpassword",
+    "",
+    "# Note: No private key needed for Hub upload",
+    "# Hub: https://hub.opengradient.ai",
+  ].join("\n");
+}
+
+// ── Syntax highlighting ───────────────────────────────────────
+function esc(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function highlight(code) {
+  return esc(code)
+    // Comments
+    .replace(/(#[^\n]*)/g, '<span class="cm">$1</span>')
+    // Strings
+    .replace(/(&quot;[^&]*?&quot;|&#x27;[^&]*?&#x27;)/g, '<span class="str">$1</span>')
+    // Keywords
+    .replace(/\b(import|from|as|async|await|def|return|if|else|elif|try|except|for|in|print|True|False|None)\b/g, '<span class="kw">$1</span>')
+    // og. calls
+    .replace(/\bog\.(TEE_LLM|InferenceMode|x402SettlementMode|LLM|Alpha|ModelHub|HistoricalInputQuery|CandleOrder|CandleType|SchedulerParams)\b/g, '<span class="acc">og.</span><span class="cls">$1</span>')
+    // Numbers
+    .replace(/\b(\d+\.?\d*)\b/g, '<span class="num">$1</span>')
+    // Function calls
+    .replace(/\b(\w+)(?=\()/g, '<span class="fn">$1</span>')
+    // f-string f prefix
+    .replace(/\bf(?=&quot;)/g, '<span class="kw">f</span>');
+}
+
+// ── Copy to clipboard ─────────────────────────────────────────
+function copyCode(which) {
+  const elMap = { main: "codeMain", bash: "codeBash", env: "codeEnv" };
+  const btnMap= { main: "copyMain", bash: "copyBash", env: "copyEnv" };
+  const text  = document.getElementById(elMap[which]).innerText;
+  navigator.clipboard.writeText(text).catch(() => {});
+  const btn = document.getElementById(btnMap[which]);
+  btn.textContent = "COPIED!";
+  btn.classList.add("copied");
+  setTimeout(() => { btn.textContent = "COPY"; btn.classList.remove("copied"); }, 1500);
+}
+
+// ── Reset ──────────────────────────────────────────────────────
+function resetAll() {
+  document.getElementById("provider").value = "anthropic";
+  document.getElementById("maxTokens").value = 500;
+  document.getElementById("tokensVal").textContent = "500";
+  document.getElementById("temperature").value = 7;
+  document.getElementById("tempVal").textContent = "0.7";
+  document.getElementById("streaming").checked   = false;
+  document.getElementById("toolCalling").checked = false;
+  document.getElementById("systemPrompt").checked= true;
+  document.getElementById("includeImports").checked = true;
+  document.getElementById("includeComments").checked= true;
+  document.getElementById("useEnv").checked         = true;
+  document.getElementById("errorHandling").checked  = false;
+  document.getElementById("opgApproval").checked    = true;
+  selectSettle("batch");
+  selectMode("llm");
+  onProviderChange();
+}
+
+// ── Init ──────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
